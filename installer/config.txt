@@ -1,0 +1,16 @@
+# ====================================================================
+# KONFIGURASI INSTALLER KASIR TOKO (WINDOWS)
+# ====================================================================
+# MODE:
+#   offline = (Rekomendasi jika tanpa internet) Menjalankan file lokal dist/
+#             secara instan tanpa butuh koneksi internet sama sekali.
+#   pwa     = Membuka URL hosting online (misal Vercel / Netlify).
+#             Begitu dibuka sekali, PWA otomatis tersimpan offline di PC.
+MODE=offline
+
+# Masukkan link PWA Anda jika MODE=pwa
+PWA_URL=https://kasir-toko.vercel.app
+
+# Nama Shortcut di Desktop & Start Menu
+NAMA_APLIKASI=Kasir Toko
+
