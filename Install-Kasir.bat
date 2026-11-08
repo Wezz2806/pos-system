@@ -16,8 +16,8 @@ set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 
 :: Baca file konfigurasi jika ada
-set "MODE=offline"
-set "PWA_URL=https://kasir-toko.vercel.app"
+set "MODE=pwa"
+set "PWA_URL=https://pos-system-six-theta.vercel.app"
 set "NAMA_APLIKASI=Kasir Toko"
 
 if exist "%SCRIPT_DIR%\installer\config.txt" (
@@ -32,13 +32,20 @@ if exist "%SCRIPT_DIR%\installer\config.txt" (
     )
 )
 
-echo Pilih Mode Instalasi:
-echo  [1] Mode Offline Lokal (Rekomendasi - Tanpa Internet, 100%% di PC Ini)
-echo  [2] Mode PWA Online (Menggunakan Link URL Hosting, Bisa Auto-Update)
-echo.
-set /p "PILIHAN_MODE=Ketik pilihan [1 atau 2] (Default 1): "
+if /i "%MODE%"=="pwa" (
+    set "DEFAULT_MODE=2"
+) else (
+    set "DEFAULT_MODE=1"
+)
 
-if "%PILIHAN_MODE%"=="2" (
+echo Pilih Mode Instalasi:
+echo  [1] Mode Offline Lokal (Tanpa Internet, file disalin ke PC)
+echo  [2] Mode PWA Online (Rekomendasi - Link Vercel, Auto-Update)
+echo.
+set /p "PILIHAN_MODE=Ketik pilihan [1 atau 2] (Default !DEFAULT_MODE!): "
+if "!PILIHAN_MODE!"=="" set "PILIHAN_MODE=!DEFAULT_MODE!"
+
+if "!PILIHAN_MODE!"=="2" (
     set "MODE=pwa"
 ) else (
     set "MODE=offline"
