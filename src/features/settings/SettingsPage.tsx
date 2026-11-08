@@ -382,6 +382,54 @@ export function SettingsPage() {
                   </button>
                 )}
               </div>
+
+              {/* Installer Windows 1-Klik */}
+              <div
+                style={{
+                  background: '#f0fdf4',
+                  border: '1px solid #bbf7d0',
+                  borderRadius: 'var(--radius)',
+                  padding: '14px 16px',
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 700,
+                    marginBottom: '4px',
+                    color: '#166534',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Icon name="box" size={16} />
+                  <span>Aplikasi Desktop &amp; Installer Windows (1-Klik)</span>
+                </div>
+                <p style={{ fontSize: '0.8125rem', marginBottom: '12px', color: '#14532d' }}>
+                  Pasang sistem kasir di PC Windows agar berjalan mandiri tanpa tab browser, data kebal pembersihan riwayat browser, dan cetak struk instan tanpa jendela print preview.
+                </p>
+                <div
+                  className="row"
+                  style={{
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                  }}
+                >
+                  <a
+                    href="/Installer-Kasir-Windows.zip"
+                    download="Installer-Kasir-Windows.zip"
+                    className="btn btn-sm btn-primary"
+                    id="btn-download-installer"
+                  >
+                    <Icon name="download" size={14} /> Unduh Installer Windows (.zip)
+                  </a>
+                  <span className="cell-sub" style={{ fontSize: '11px' }}>
+                    Ukuran: ~43 KB · Untuk Windows 10 &amp; 11
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
