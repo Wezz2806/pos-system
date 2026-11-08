@@ -2,3 +2,4 @@
 *.vbs text eol=crlf
 *.ps1 text eol=crlf
 installer/config.txt text eol=crlf
+
