@@ -272,6 +272,21 @@ export function PosPage() {
       Boolean(variantModalData),
   })
 
+  // Auto-add ke keranjang jika barcode di-scan oleh scanner tanpa akhiran Enter (atau di-paste ke kolom cari)
+  useEffect(() => {
+    const q = searchQuery.trim().toUpperCase()
+    if (q.length < 4 || q.includes(' ')) return
+    const hasExactBarcode = productData?.rows.some((r) =>
+      r.product.active && r.barcodes.some((b) => b.toUpperCase() === q),
+    )
+    if (!hasExactBarcode) return
+
+    const timer = window.setTimeout(() => {
+      void handleBarcodeScanned(q)
+    }, 90)
+    return () => window.clearTimeout(timer)
+  }, [searchQuery, productData, handleBarcodeScanned])
+
   // Peta kuantitas per produk di keranjang untuk indikator di katalog
   const cartQtyByProduct = useMemo(() => {
     const map = new Map<number, number>()
@@ -812,7 +827,7 @@ export function PosPage() {
                   ref={searchInputRef}
                   id="pos-search"
                   className="input"
-                  placeholder="Ketik nama produk atau scan barcode…  (Enter = tambah)"
+                  placeholder="Scan barcode (otomatis masuk keranjang) atau ketik nama produk…"
                   aria-label="Cari produk atau scan barcode"
                   value={searchQuery}
                   autoComplete="off"

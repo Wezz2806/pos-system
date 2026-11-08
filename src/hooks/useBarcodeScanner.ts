@@ -12,7 +12,7 @@ interface UseBarcodeScannerOptions {
 
 export function useBarcodeScanner({
   onScan,
-  maxIntervalMs = 60,
+  maxIntervalMs = 80,
   minLength = 3,
   disabled = false,
 }: UseBarcodeScannerOptions) {
@@ -42,12 +42,12 @@ export function useBarcodeScanner({
         bufferRef.current = ''
       }
 
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' || e.key === 'Tab') {
         const raw = bufferRef.current
         bufferRef.current = ''
         const code = normalizeBarcode(raw)
         if (code && code.length >= minLength) {
-          // Cegah default form submit bila hasil dari scanner
+          // Cegah default form submit / pindah fokus bila hasil dari scanner
           e.preventDefault()
           e.stopPropagation()
           onScan(code)
