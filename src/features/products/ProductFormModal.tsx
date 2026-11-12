@@ -90,15 +90,79 @@ function ProductFormInner({ productId, categories, onClose }: Props) {
   }, [productId])
 
   const { errors, warnings } = useMemo(() => validateProductForm(form), [form])
-  const baseName = form.units.find((u) => u.isBase)?.name || 'satuan dasar'
+  const baseName =
+    form.units.find((u) => u.isBase && u.conversion === 1)?.name ||
+    form.units.find((u) => u.conversion === 1)?.name ||
+    form.units.find((u) => u.isBase)?.name ||
+    form.units[0]?.name ||
+    'satuan dasar'
   const isEdit = productId !== undefined
 
   const patch = (p: Partial<ProductForm>) => setForm((f) => ({ ...f, ...p }))
+
   const patchUnit = (index: number, p: Partial<UnitForm>) =>
-    setForm((f) => ({ ...f, units: f.units.map((u, i) => (i === index ? { ...u, ...p } : u)) }))
-  const addUnit = () => setForm((f) => ({ ...f, units: [...f.units, emptyUnit(false)] }))
+    setForm((f) => {
+      let nextUnits = f.units.map((u, i) => (i === index ? { ...u, ...p } : u))
+      if ('conversion' in p) {
+        const val = p.conversion ?? 1
+        // Jika unit ini tadinya isBase dan diubah jadi != 1:
+        if (nextUnits[index].isBase && val !== 1) {
+          // Cari apakah ada unit lain yang conversion-nya 1 untuk otomatis dijadikan isBase
+          const otherBaseIdx = nextUnits.findIndex((u, i) => i !== index && u.conversion === 1)
+          if (otherBaseIdx >= 0) {
+            nextUnits = nextUnits.map((u, i) => ({
+              ...u,
+              isBase: i === otherBaseIdx,
+            }))
+          } else {
+            nextUnits[index].isBase = false
+          }
+        } else if (val === 1 && !nextUnits.some((u, i) => i !== index && u.isBase)) {
+          // Jika nilai conversion jadi 1 dan belum ada isBase lain:
+          nextUnits = nextUnits.map((u, i) => ({
+            ...u,
+            isBase: i === index,
+          }))
+        }
+      }
+      return { ...f, units: nextUnits }
+    })
+
+  const setAsBase = (index: number) => {
+    setForm((f) => ({
+      ...f,
+      units: f.units.map((u, i) => ({
+        ...u,
+        isBase: i === index,
+        conversion: i === index ? 1 : u.conversion === 1 ? 2 : u.conversion,
+      })),
+    }))
+  }
+
+  const addUnit = () =>
+    setForm((f) => {
+      const hasBase = f.units.some((u) => u.isBase && u.conversion === 1)
+      const isNewBase = !hasBase
+      return {
+        ...f,
+        units: [
+          ...f.units.map((u) => (isNewBase ? { ...u, isBase: false } : u)),
+          { ...emptyUnit(isNewBase), name: isNewBase ? 'pcs' : '', conversion: isNewBase ? 1 : 10 },
+        ],
+      }
+    })
+
   const removeUnit = (index: number) =>
-    setForm((f) => ({ ...f, units: f.units.filter((_, i) => i !== index) }))
+    setForm((f) => {
+      const next = f.units.filter((_, i) => i !== index)
+      if (next.length === 0) return f
+      if (f.units[index]?.isBase) {
+        const oneIdx = next.findIndex((u) => u.conversion === 1)
+        const targetIdx = oneIdx >= 0 ? oneIdx : 0
+        next[targetIdx] = { ...next[targetIdx], isBase: true, conversion: 1 }
+      }
+      return { ...f, units: next }
+    })
 
   const addNewCategory = async () => {
     try {
@@ -153,10 +217,27 @@ function ProductFormInner({ productId, categories, onClose }: Props) {
   const submit = async () => {
     setSubmitted(true)
     setServerError('')
-    if (errors.length > 0) return
+
+    let preparedForm = { ...form }
+    const hasValidBase = preparedForm.units.some((u) => u.isBase && u.conversion === 1)
+    if (!hasValidBase) {
+      const oneIdx = preparedForm.units.findIndex((u) => u.conversion === 1)
+      if (oneIdx >= 0) {
+        preparedForm = {
+          ...preparedForm,
+          units: preparedForm.units.map((u, i) => ({
+            ...u,
+            isBase: i === oneIdx,
+          })),
+        }
+      }
+    }
+
+    const val = validateProductForm(preparedForm)
+    if (val.errors.length > 0) return
     setSaving(true)
     try {
-      await saveProduct(db, form)
+      await saveProduct(db, preparedForm)
       toast.show(isEdit ? 'Produk diperbarui' : 'Produk ditambahkan')
       onClose()
     } catch (e) {
@@ -358,6 +439,56 @@ function ProductFormInner({ productId, categories, onClose }: Props) {
             </button>
           </div>
 
+          {!form.units.some((u) => u.conversion === 1) && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                fontSize: '0.85rem',
+                color: '#92400e',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                marginBottom: 12,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Icon name="alert" size={18} />
+                <span>
+                  Satuan terkecil/eceran (Isi = 1) belum ada. Tambahkan satuan eceran (mis. pcs) atau tentukan satuan dasar.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  setForm((f) => {
+                    const firstConv = f.units[0]?.conversion || 1
+                    const firstPrice = f.units[0]?.priceRetail || 0
+                    const estPrice = firstConv > 1 && firstPrice > 0 ? Math.round(firstPrice / firstConv) : 0
+                    return {
+                      ...f,
+                      units: [
+                        ...f.units.map((u) => ({ ...u, isBase: false })),
+                        {
+                          ...emptyUnit(true),
+                          name: 'pcs',
+                          conversion: 1,
+                          priceRetail: estPrice,
+                        },
+                      ],
+                    }
+                  })
+                }}
+              >
+                + Tambah Satuan Eceran (pcs, isi 1)
+              </button>
+            </div>
+          )}
+
           {form.units.map((u, i) => {
             const modal = form.costPrice * u.conversion
             const profit = u.priceRetail - modal
@@ -365,9 +496,32 @@ function ProductFormInner({ productId, categories, onClose }: Props) {
               <div key={u.id ?? `new-${i}`} className={`unit-card${u.isBase ? ' base' : ''}`}>
                 <div className="unit-head">
                   <div className="field">
-                    <label className="field-label" htmlFor={`u-name-${i}`}>
-                      Nama satuan {u.isBase && <span className="badge badge-primary">Satuan Dasar</span>}
-                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <label className="field-label" htmlFor={`u-name-${i}`} style={{ marginBottom: 0 }}>
+                        Nama satuan
+                      </label>
+                      {u.isBase ? (
+                        <span className="badge badge-primary" title="Satuan acuan dasar (isi 1)">
+                          Satuan Dasar
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{
+                            padding: '2px 8px',
+                            fontSize: '0.75rem',
+                            height: 'auto',
+                            minHeight: 'unset',
+                            color: 'var(--primary, #0d9488)',
+                          }}
+                          onClick={() => setAsBase(i)}
+                          title="Jadikan satuan ini sebagai acuan dasar (isi 1)"
+                        >
+                          Jadikan Satuan Dasar
+                        </button>
+                      )}
+                    </div>
                     <input
                       id={`u-name-${i}`}
                       className="input"
@@ -384,11 +538,10 @@ function ProductFormInner({ productId, categories, onClose }: Props) {
                       id={`u-conv-${i}`}
                       value={u.conversion}
                       step={form.allowDecimal ? 0.001 : 1}
-                      disabled={u.isBase}
                       onChange={(v) => patchUnit(i, { conversion: v })}
                     />
                   </div>
-                  {!u.isBase ? (
+                  {form.units.length > 1 ? (
                     <button type="button" className="btn btn-ghost" aria-label="Hapus satuan" onClick={() => removeUnit(i)}>
                       <Icon name="trash" size={18} />
                     </button>

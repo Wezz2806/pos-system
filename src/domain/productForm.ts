@@ -72,9 +72,16 @@ export function validateProductForm(form: ProductForm): ValidationResult {
     return { errors, warnings }
   }
 
-  const bases = form.units.filter((u) => u.isBase)
+  let bases = form.units.filter((u) => u.isBase)
+  if (bases.length === 0) {
+    const oneIdx = form.units.findIndex((u) => u.conversion === 1)
+    if (oneIdx >= 0) {
+      bases = [form.units[oneIdx]]
+    }
+  }
+
   if (bases.length !== 1) errors.push('Harus ada tepat satu satuan dasar.')
-  else if (bases[0].conversion !== 1) errors.push('Konversi satuan dasar harus 1.')
+  else if (bases[0].conversion !== 1) errors.push(`Konversi satuan dasar "${bases[0].name || 'satuan'}" harus 1.`)
 
   const names = new Set<string>()
   const codes = new Map<string, string>()
