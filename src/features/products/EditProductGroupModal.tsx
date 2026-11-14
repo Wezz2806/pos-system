@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { db } from '../../db/db'
-import type { Category, ProductGroup } from '../../db/types'
+import type { Category, Product, ProductGroup } from '../../db/types'
 import { Modal } from '../../components/Modal'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/toastContext'
@@ -31,8 +31,21 @@ function EditProductGroupForm({
   const [name, setName] = useState(group.name)
   const [categoryId, setCategoryId] = useState<number | undefined>(group.categoryId)
   const [note, setNote] = useState(group.note ?? '')
+  const [allowDecimal, setAllowDecimal] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (group.id) {
+      db.products
+        .where('groupId')
+        .equals(group.id)
+        .first()
+        .then((p) => {
+          if (p) setAllowDecimal(p.allowDecimal ?? false)
+        })
+    }
+  }, [group.id])
 
   const handleSubmit = async () => {
     setError('')
@@ -51,15 +64,17 @@ function EditProductGroupForm({
         note: note.trim() || undefined,
       })
 
-      // Jika nama grup berubah, sinkronkan nama produk variannya
-      if (cleanName !== group.name && group.id) {
+      // Sinkronkan nama dan status curah (allowDecimal) ke seluruh varian dalam grup
+      if (group.id) {
         const members = await db.products.where('groupId').equals(group.id).toArray()
         for (const m of members) {
-          if (m.variantName) {
-            await db.products.update(m.id!, {
-              name: `${cleanName} - ${m.variantName}`,
-            })
+          const updates: Partial<Product> = {
+            allowDecimal,
           }
+          if (cleanName !== group.name && m.variantName) {
+            updates.name = `${cleanName} - ${m.variantName}`
+          }
+          await db.products.update(m.id!, updates)
         }
       }
 
@@ -147,6 +162,21 @@ function EditProductGroupForm({
             onChange={(e) => setNote(e.target.value)}
             placeholder="Catatan tambahan grup..."
           />
+        </div>
+
+        <div className="field">
+          <span className="field-label">Jenis barang seluruh varian</span>
+          <label className="check" style={{ height: 40, marginTop: 4 }}>
+            <input
+              type="checkbox"
+              checked={allowDecimal}
+              onChange={(e) => setAllowDecimal(e.target.checked)}
+            />
+            Curah (seluruh varian dalam grup ini boleh pecahan, mis. ½ kg)
+          </label>
+          <span className="field-hint">
+            Centang jika varian dalam grup ini dijual dalam hitungan desimal/timbangan (mis. beras, telur, minyak curah).
+          </span>
         </div>
       </div>
     </Modal>

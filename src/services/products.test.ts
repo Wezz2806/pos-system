@@ -391,4 +391,54 @@ describe('grup varian produk', () => {
     expect(formLoaded?.groupId).toBe(result.groupId)
     expect(formLoaded?.variantName).toBe('Jeruk Manis')
   })
+
+  it('saveProductGroupWithVariants mendukung produk varian curah (allowDecimal)', async () => {
+    const catId = await addCategory(db, 'Beras')
+
+    const result = await saveProductGroupWithVariants(db, {
+      groupName: 'Beras Curah',
+      categoryId: catId,
+      baseUnit: 'kg',
+      allowDecimal: true,
+      unitsDefinition: [
+        { name: 'kg', conversion: 1, isBase: true },
+        { name: 'karung (25kg)', conversion: 25, isBase: false },
+      ],
+      variants: [
+        {
+          variantName: 'Pandan Wangi',
+          stock: 125.5,
+          costPrice: 14000,
+          minStock: 25,
+          barcodes: [],
+          prices: [
+            { unitName: 'kg', priceRetail: 16500 },
+            { unitName: 'karung (25kg)', priceRetail: 400000 },
+          ],
+        },
+        {
+          variantName: 'Rojo Lele',
+          stock: 75.25,
+          costPrice: 13000,
+          minStock: 20,
+          barcodes: [],
+          prices: [
+            { unitName: 'kg', priceRetail: 15000 },
+            { unitName: 'karung (25kg)', priceRetail: 365000 },
+          ],
+        },
+      ],
+    })
+
+    expect(result.productIds).toHaveLength(2)
+    const p1 = await db.products.get(result.productIds[0])
+    expect(p1?.name).toBe('Beras Curah - Pandan Wangi')
+    expect(p1?.allowDecimal).toBe(true)
+    expect(p1?.stock).toBe(125.5)
+
+    const p2 = await db.products.get(result.productIds[1])
+    expect(p2?.name).toBe('Beras Curah - Rojo Lele')
+    expect(p2?.allowDecimal).toBe(true)
+    expect(p2?.stock).toBe(75.25)
+  })
 })

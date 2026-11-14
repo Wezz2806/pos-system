@@ -32,6 +32,7 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
   const toast = useToast()
   const [groupName, setGroupName] = useState('')
   const [categoryId, setCategoryId] = useState<number | undefined>()
+  const [allowDecimal, setAllowDecimal] = useState(false)
   const [baseUnit, setBaseUnit] = useState('pcs')
   const [extraUnits, setExtraUnits] = useState<{ name: string; conversion: number }[]>([])
 
@@ -51,8 +52,8 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
   ]
 
   const handleAddUnit = () => {
-    const nextName = extraUnits.length === 0 ? 'renteng (10)' : 'dus'
-    const nextConv = extraUnits.length === 0 ? 10 : 40
+    const nextName = extraUnits.length === 0 ? (allowDecimal ? 'karung' : 'renteng (10)') : 'dus'
+    const nextConv = extraUnits.length === 0 ? (allowDecimal ? 25 : 10) : (allowDecimal ? 50 : 40)
     setExtraUnits([...extraUnits, { name: nextName, conversion: nextConv }])
   }
 
@@ -131,7 +132,8 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
       const payload = {
         groupName: cleanGroup,
         categoryId,
-        baseUnit: baseUnit.trim() || 'pcs',
+        baseUnit: baseUnit.trim() || (allowDecimal ? 'kg' : 'pcs'),
+        allowDecimal,
         unitsDefinition: allUnits,
         variants: variants.map((v) => ({
           variantName: v.variantName.trim(),
@@ -191,23 +193,23 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
         )}
 
         {/* Info Dasar Grup */}
-        <div className="row" style={{ gap: 12 }}>
+        <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
           <div className="field flex-1">
             <label className="field-label">
               Nama Produk / Grup Utama <span style={{ color: 'var(--danger)' }}>*</span>
             </label>
             <input
               className="input"
-              placeholder="mis. NutriSari, Pop Ice, Marimas"
+              placeholder="mis. NutriSari, Pop Ice, Beras, Gula Curah"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               autoFocus
               id="input-nama-grup"
             />
-            <span className="field-hint">Nama merek/induk yang menaungi varian rasa.</span>
+            <span className="field-hint">Nama merek/induk yang menaungi varian rasa/tipe.</span>
           </div>
 
-          <div className="field" style={{ width: '220px' }}>
+          <div className="field" style={{ width: '200px' }}>
             <label className="field-label">Kategori</label>
             <select
               className="select"
@@ -222,6 +224,25 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="field" style={{ minWidth: '220px' }}>
+            <span className="field-label">Jenis barang</span>
+            <label className="check" style={{ height: 40, marginTop: 4 }}>
+              <input
+                type="checkbox"
+                checked={allowDecimal}
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  setAllowDecimal(checked)
+                  if (checked && baseUnit.toLowerCase() === 'pcs') {
+                    setBaseUnit('kg')
+                  }
+                }}
+                id="check-curah-grup"
+              />
+              Curah (boleh pecahan, mis. ½ kg)
+            </label>
           </div>
         </div>
 
@@ -274,7 +295,8 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
                 <input
                   className="input num"
                   type="number"
-                  min={1}
+                  min={allowDecimal ? 0.001 : 1}
+                  step={allowDecimal ? 0.001 : 1}
                   value={u.conversion}
                   onChange={(e) => {
                     const next = [...extraUnits]
@@ -356,6 +378,7 @@ export function ProductGroupFormModal({ open, categories, onClose }: Props) {
                         className="input num"
                         type="number"
                         min={0}
+                        step={allowDecimal ? 0.001 : 1}
                         value={v.stock}
                         onChange={(e) => {
                           const next = [...variants]

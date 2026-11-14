@@ -444,7 +444,14 @@ export function ProductsPage() {
                       return (
                         <tr key={r.product.id} className={r.product.active ? '' : 'dim'}>
                           <td>
-                            <div className="cell-main">{r.product.name}</div>
+                            <div className="cell-main">
+                              {r.product.name}
+                              {r.product.allowDecimal && (
+                                <span className="badge" style={{ marginLeft: 6, fontSize: '10px' }} title="Barang curah / timbangan (bisa pecahan)">
+                                  Curah
+                                </span>
+                              )}
+                            </div>
                             <div className="cell-sub">
                               {r.category?.name ?? 'Tanpa kategori'}
                               {r.barcodes.length > 0 && (
@@ -697,6 +704,11 @@ export function ProductsPage() {
                                       <td>
                                         <div className="cell-main">
                                           {v.product.variantName || v.product.name}
+                                          {v.product.allowDecimal && (
+                                            <span className="badge" style={{ marginLeft: 6, fontSize: '10px' }} title="Barang curah / timbangan (bisa pecahan)">
+                                              Curah
+                                            </span>
+                                          )}
                                         </div>
                                         <div className="cell-sub">{v.product.name}</div>
                                       </td>
@@ -846,7 +858,14 @@ export function ProductsPage() {
                       return (
                         <tr key={r.product.id} className={r.product.active ? '' : 'dim'}>
                           <td>
-                            <div className="cell-main">{r.product.name}</div>
+                            <div className="cell-main">
+                              {r.product.name}
+                              {r.product.allowDecimal && (
+                                <span className="badge" style={{ marginLeft: 6, fontSize: '10px' }} title="Barang curah / timbangan (bisa pecahan)">
+                                  Curah
+                                </span>
+                              )}
+                            </div>
                             <div className="cell-sub">
                               {r.category?.name ?? 'Tanpa kategori'}
                               {r.product.variantName && <> · Varian: <strong>{r.product.variantName}</strong></>}

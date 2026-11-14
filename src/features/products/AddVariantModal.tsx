@@ -51,6 +51,7 @@ function AddVariantForm({
   const sample = existingVariants[0]
 
   const [variantName, setVariantName] = useState('')
+  const [allowDecimal, setAllowDecimal] = useState(() => sample?.product.allowDecimal ?? false)
   const [stock, setStock] = useState(0)
   const [costPrice, setCostPrice] = useState(() => sample?.product.costPrice ?? 0)
   const [minStock, setMinStock] = useState(() => sample?.product.minStock || 10)
@@ -120,7 +121,6 @@ function AddVariantForm({
 
     setIsSubmitting(true)
     try {
-      const sample = existingVariants[0]
       const productName = `${group.name} - ${cleanVariant}`
 
       await saveProduct(db, {
@@ -128,7 +128,7 @@ function AddVariantForm({
         groupId: group.id,
         variantName: cleanVariant,
         categoryId: group.categoryId,
-        allowDecimal: sample?.product.allowDecimal ?? false,
+        allowDecimal,
         costPrice,
         stock,
         minStock,
@@ -218,7 +218,7 @@ function AddVariantForm({
         </div>
 
         {/* Stok, HPP, Min Stock */}
-        <div className="row" style={{ gap: 12 }}>
+        <div className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
           <div className="field flex-1">
             <label className="field-label" htmlFor="input-varian-stok">
               Stok Awal ({baseUnit})
@@ -228,6 +228,7 @@ function AddVariantForm({
               className="input num"
               type="number"
               min={0}
+              step={allowDecimal ? 0.001 : 1}
               value={stock}
               onChange={(e) => setStock(Number(e.target.value) || 0)}
             />
@@ -247,9 +248,22 @@ function AddVariantForm({
               className="input num"
               type="number"
               min={0}
+              step={allowDecimal ? 0.001 : 1}
               value={minStock}
               onChange={(e) => setMinStock(Number(e.target.value) || 0)}
             />
+          </div>
+
+          <div className="field" style={{ minWidth: '180px' }}>
+            <span className="field-label">Jenis barang</span>
+            <label className="check" style={{ height: 40, marginTop: 4 }}>
+              <input
+                type="checkbox"
+                checked={allowDecimal}
+                onChange={(e) => setAllowDecimal(e.target.checked)}
+              />
+              Curah (mis. ½ kg)
+            </label>
           </div>
         </div>
 
